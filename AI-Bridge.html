@@ -1,0 +1,207 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>AI Bridge — Conversation transfer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#171e30;font:14px/1.55 system-ui,sans-serif}button,input,textarea,select{font:inherit;color:inherit;padding:10px 13px;border:1px solid #dce1ed;border-radius:10px;background:white;max-width:100%;min-width:0}button{font-weight:600;cursor:pointer;transition:.18s}button:hover{transform:translateY(-1px);border-color:#3163ff}button:focus-visible,input:focus,textarea:focus,select:focus{outline:2px solid #528aff}button:disabled{opacity:.55;cursor:default}header{background:#0e1320;color:white}nav,main{width:min(1420px,94%);margin:auto}.row,nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}nav{padding:18px 0}nav b{font-size:21px;letter-spacing:-.9px}nav button{background:#202838;border-color:#364155}svg{width:38px;height:38px}.push{margin-left:auto}.blue{background:#265afa;color:white;border-color:#265afa}.green{color:#82e9ca;font-size:13px}main{padding:30px 0}h1,h2,p{margin:0}h1{font-size:clamp(25px,3vw,36px);letter-spacing:-1.4px;line-height:1.2}h2{font-size:17px;letter-spacing:-.4px}small,.muted{color:#667189}small{font-size:12px;font-weight:600}.tag{font-size:11px;letter-spacing:1.25px;font-weight:700;color:#305bef}.layout{margin:20px 0;display:grid;grid-template-columns: minmax(215px, .85fr) minmax(340px,2fr) minmax(260px,1fr);gap:16px}section,dialog{background:white;border:1px solid #e1e5ee;border-radius:18px;padding:20px;min-width:0;box-shadow:0 4px 14px #15204504}section{display:flex;flex-direction:column;gap:15px}dialog{width:min(560px,94%);color:inherit}dialog::backdrop{background:#08102699}dialog>*{margin-bottom:14px}textarea{width:100%;resize:vertical}#drop{border:1px dashed #799aff;background:#f0f5ff;color:#2147bc;text-align:center;border-radius:12px;padding:24px 10px}#drop.over{background:#d8e6ff}#list,#preview{overflow:auto;max-height:56vh;overflow-wrap:anywhere}#list button{width:100%;text-align:left;margin-bottom:6px;border-color:transparent;font-weight:550;overflow-wrap:anywhere}#list small{display:block;margin-top:5px}#list .selected{background:#edf2ff;border-color:#c1cfff;color:#1c49dc}#preview{min-height:280px;padding-right:6px}#preview p,#paper{white-space:pre-wrap;overflow-wrap:anywhere}article{padding:15px 0;border-top:1px solid #edf0f6;animation:enter .24s ease-out}article b{display:block;font-size:13px;margin-bottom:7px;color:#295bea}article p{line-height:1.75}article.user p{background:#f3f5fa;border-radius:12px;padding:14px}article.user b{color:#414b61}.pill{background:#edf2ff;color:#204ed6;font-size:12px;padding:5px 10px;border-radius:8px}.note{background:#f2f5fb;padding:13px;border-radius:12px;font-size:13px;color:#475571}.wide{width:100%}label{font-weight:600}input[type=checkbox]{accent-color:#265afa;width:17px;height:17px;vertical-align:middle}#status{min-height:22px;margin-top:8px;color:#2847a1}#title{overflow-wrap:anywhere;font-size:21px}#paper,[hidden]{display:none!important}.link{background:none;border:0;color:#425b97;padding:5px}.warn{color:#a32828}footer{font-size:13px;color:#63708a}.stretch{flex:1}.spaced{margin-top:6px}@keyframes enter{from{opacity:.3;transform:translateY(5px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(max-width:960px){.layout{grid-template-columns:1fr 2fr}.output{grid-column:1/-1}}@media(max-width:660px){.layout{display:flex;flex-direction:column}nav,.row{gap:6px}nav .green{display:none}section{padding:15px}main{padding:20px 0}#list{max-height:175px}#preview{max-height:55vh}button{padding:9px}nav b{font-size:18px}}@media print{header,main,dialog{display:none!important}#paper{display:block!important;font:12pt/1.6 sans-serif}body{background:white}@page{margin:18mm}}
+</style></head><body>
+<header><nav><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#285cff"/><path d="M8 26V15a4 4 0 0 1 4-4h4v18h-4m20-15v11a4 4 0 0 1-4 4h-4V11h4M11 20h18" fill="none" stroke="white" stroke-width="3"/></svg><b>AI Bridge</b><span class="push green">● &nbsp; Local session</span><button id="paste">Paste text</button><button class="blue" id="open">＋ Import</button></nav></header>
+<main><div class="row"><div class="stretch"><h1>Transfer a conversation</h1><p class="muted spaced">Bring your chat history into a new AI workspace.</p></div><button id="clear">Clear session</button></div>
+<div id="status" role="status"></div>
+<div class="layout">
+<section><div class="row"><h2>Conversations</h2><span class="pill push" id="count"></span></div><input id="query" type="search" placeholder="Search titles or messages" aria-label="Search conversations"><div id="list"></div><button id="drop">↓ Drop files or browse<br><small>JSON · TXT · MD · ZIP</small></button><input hidden multiple type="file" id="file" accept=".json,.txt,.md,.zip"><button class="link" id="sample">Load example chats</button></section>
+<section><div class="row"><span class="tag">OUTPUT PREVIEW</span><span class="pill push" id="source"></span></div><h2 id="title"></h2><div id="preview"></div><small id="length"></small><button class="link warn" id="remove">Remove selected chat</button></section>
+<section class="output"><h2>Transfer settings</h2><label>Include<select id="range" class="wide spaced"><option value="0">Full conversation</option><option value="10">Last 10 messages</option><option value="4">Last 4 messages</option></select></label>
+<label><input type="checkbox" id="mask" checked> Mask common identifiers</label><div class="note" id="hits"></div>
+<label>Also hide these words<textarea id="terms" class="spaced" rows="2" placeholder="One name or phrase per line"></textarea></label>
+<label>Destination<select id="target" class="wide spaced"><option>ChatGPT</option><option>Claude</option><option>Gemini</option><option>Another assistant</option></select></label>
+<button class="blue" id="copy">Copy for ChatGPT</button>
+<div class="row"><button class="stretch" id="md">Markdown</button><button class="stretch" id="json">JSON</button><button class="stretch" id="print">PDF</button></div>
+<small>Copy adds a short handoff instruction. Paste into a new chat yourself. PDF opens the print window.</small></section></div>
+<footer>AI Bridge 1.0 · No account, API key or network calls. Closing or refreshing clears this session. Downloads and clipboard copies remain on your device. Review every export before sharing.</footer></main>
+<dialog id="dialog"><h2>Paste a conversation</h2><input class="wide" id="name" placeholder="Conversation title" aria-label="Title"><textarea id="raw" rows="10" placeholder="You: What did we decide?&#10;Assistant: We chose the first option." aria-label="Transcript"></textarea><div class="row"><button id="cancel">Cancel</button><button class="blue push" id="accept">Add conversation</button></div></dialog>
+<dialog id="manual"><h2>Copy manually</h2><textarea id="clipboard" readonly rows="12"></textarea><button id="close">Done</button></dialog>
+<div id="paper"></div>
+<script>
+function plain(x){
+ if(typeof x==='string')return x
+ if(Array.isArray(x))return x.map(plain).filter(Boolean).join('\n')
+ if(!x||typeof x!=='object'||['thinking','tool_use','tool_result','image'].includes(x.type))return ''
+ return plain(x.parts??x.text??x.content??'')
+}
+function chat(title,source,entries){
+ const messages=[]
+ for(const m of entries){
+ if(!m||m.metadata?.is_visually_hidden_from_conversation)continue
+ const role=String(m.author?.role??m.role??m.sender??'').toLowerCase()
+ const who=['human','user','you'].includes(role)?'You':['model','assistant','claude','gemini','chatgpt'].includes(role)?'Assistant':role==='note'?'Note':''
+ const text=plain(m.text||m.content||m.parts).trim()
+ if(who&&text)messages.push({role:who,text})
+ }
+ return messages.length?{title:String(title||'Untitled conversation'),source,messages}:null
+}
+function parse(data,label='Imported'){
+ let group=data?.conversations??data
+ if(Array.isArray(group)&&group.length&&group[0]?.role)group={contents:group}
+ const out=[]
+ for(const c of Array.isArray(group)?group:[group]){
+ if(!c||typeof c!=='object')continue
+ let result
+ const title=c.title||c.name||label
+ if(c.mapping){
+ const map=c.mapping,chain=[],seen=new Set()
+ let id=c.current_node||Object.keys(map).at(-1)
+ while(id&&Object.hasOwn(map,id)&&!seen.has(id)){seen.add(id);chain.push(map[id].message);id=map[id].parent}
+ result=chat(title,'ChatGPT',chain.reverse())
+ }else if(Array.isArray(c.chat_messages))result=chat(title,'Claude',c.chat_messages)
+ else if(Array.isArray(c.contents))result=chat(title,'Gemini format',c.contents)
+ else if(Array.isArray(c.messages))result=chat(title,'Transcript',c.messages)
+ else if(typeof c.title==='string'&&/gemini/i.test(c.header||''))result=chat(c.time||label,'Gemini prompts only',[{role:'user',text:c.title}])
+ if(result)out.push(result)
+ }
+ if(!out.length)throw Error('Unsupported JSON. Paste a text transcript instead.')
+ return out
+}
+function transcript(s,title){
+ const lines=[]
+ for(const line of s.split(/\r?\n/)){
+ const m=line.match(/^(you|user|human|assistant|claude|chatgpt|gemini|model):\s*(.*)$/i)
+ if(m)lines.push({role:m[1],text:m[2]})
+ else if(lines.length)lines.at(-1).text+='\n'+line
+ else if(line.trim())lines.push({role:'note',text:line})
+ }
+ const r=chat(title,'Text',lines)
+ if(!r)throw Error('No readable text.')
+ return [r]
+}
+function prepare(c,limit,mask,terms){
+ let hits=0
+ const custom=terms.split('\n').map(x=>x.trim()).filter(Boolean).sort((a,b)=>b.length-a.length)
+ const hide=()=>{hits++;return '[hidden]'}
+ function scrub(s){
+ if(mask)s=s.replace(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi,hide).replace(/\b(?:sk-|ghp_|github_pat_|AIza)[\w-]{10,}/g,hide).replace(/\+?\d(?:[ ().-]*\d){9,14}\b/g,hide)
+ for(const word of custom)s=s.replace(new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),hide)
+ return s
+ }
+ const title=scrub(c.title),messages=c.messages.slice(-limit).map(m=>({role:m.role,text:scrub(m.text)}))
+ return {record:{title,messages},hits}
+}
+const markdown=c=>'# '+c.title+'\n\n'+c.messages.map(m=>'## '+m.role+'\n\n'+m.text).join('\n\n')
+async function unzip(buffer){
+ const d=new DataView(buffer),u=i=>d.getUint16(i,true),v=i=>d.getUint32(i,true)
+ let end=buffer.byteLength-22
+ while(end>=0&&end>buffer.byteLength-65559&&v(end)!==0x06054b50)end--
+ if(end<0||v(end)!==0x06054b50)throw Error('Invalid ZIP.')
+ let p=v(end+16),total=0;const result=[]
+ for(let n=0;n<u(end+10);n++){
+ if(v(p)!==0x02014b50)throw Error('Invalid ZIP directory.')
+ const name=new TextDecoder().decode(buffer.slice(p+46,p+46+u(p+28))),method=u(p+10),size=v(p+20),start=v(p+42)
+ p+=46+u(p+28)+u(p+30)+u(p+32)
+ if(!/(^|\/)(conversations(?:[-_]\d+)?|myactivity)\.json$/i.test(name))continue
+ const offset=start+30+u(start+26)+u(start+28)
+ let stream=new Blob([buffer.slice(offset,offset+size)]).stream()
+ if(method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'))
+ else if(method!==0)throw Error('Extract the ZIP and open conversations.json.')
+ const chunks=[],reader=stream.getReader()
+ while(true){const {done,value}=await reader.read();if(done)break
+ total+=value.length;if(total>50000000){await reader.cancel();throw Error('Extracted JSON exceeds 50 MB.')}
+ chunks.push(value)}
+ result.push(...parse(JSON.parse(await new Blob(chunks).text())))
+ }
+ if(!result.length)throw Error('No supported conversations.json in ZIP.')
+ return result
+}
+// UI
+const $=id=>document.getElementById(id),say=t=>$('status').textContent=t
+let chats=[],chosen=null,output,busy=false
+function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function draw(){
+ const q=$('query').value.toLowerCase(),list=$('list')
+ const matches=chats.filter(c=>!q||c.title.toLowerCase().includes(q)||c.messages.some(m=>m.text.toLowerCase().includes(q)))
+ if(!matches.includes(chosen))chosen=matches[0]
+ $('count').textContent=matches.length
+ list.replaceChildren()
+ for(const c of matches){
+ const b=node('button',c.title)
+ b.append(node('small',c.source+' · '+c.messages.length+' messages'))
+ if(c===chosen)b.className='selected'
+ b.onclick=()=>{chosen=c;say('');draw()}
+ list.append(b)
+ }
+ if(!matches.length)list.textContent=q?'No matches. Try another word.':'Import a file or paste text.'
+ preview()
+}
+function preview(){
+ for(const id of ['md','json','copy','print','remove'])$(id).disabled=!chosen
+ $('copy').textContent='Copy for '+$('target').value
+ const box=$('preview');box.replaceChildren()
+ $('paper').textContent=''
+ if(!chosen){output=null;$('title').textContent='Choose a conversation';$('source').textContent='Ready';box.textContent='Import ChatGPT or Claude conversations.json, Gemini contents JSON, or plain text. ZIP support is limited to recognised export files.';$('hits').textContent='Review the preview before sharing.';$('length').textContent='';return}
+ const {record,hits}=prepare(chosen,+$('range').value,$('mask').checked,$('terms').value)
+ output=record;$('source').textContent=chosen.source;$('title').textContent=record.title
+ $('hits').textContent=hits+' matches masked. Check for missed details. Search and sidebar use original text.'
+ for(const m of record.messages){
+ const a=node('article','');a.className=m.role.toLowerCase();a.append(node('b',m.role),node('p',m.text));box.append(a)
+ }
+ box.scrollTop=0
+ $('length').textContent=record.messages.length+' of '+chosen.messages.length+' messages · '+markdown(record).length.toLocaleString()+' characters'
+}
+function add(items){chats=items.concat(chats);chosen=items[0];$('query').value='';draw()}
+function demo(){
+ chats=chats.filter(c=>c.source!=='Example')
+ add([['Planning a product launch','Can we launch our study planner on Friday? Email me at alex@example.com.','Yes. Start with a small pilot and test reminder delivery on two devices.','What should we measure?','Track completed study sessions and ask which reminders were helpful. Review the results on Monday.'],['A weekend in Chennai','Plan a quiet Sunday morning.','Start with a sunrise walk on the beach, then stop for breakfast.'],['Debugging a CSV import','Why does my first column have an odd symbol?','Check for a UTF-8 byte order mark at the start of the file.']].map(([title,...lines])=>chat(title,'Example',lines.map((text,i)=>({role:i%2?'assistant':'user',text})))))
+ say('Fictional examples loaded. Import your own chats to begin.')
+}
+async function load(files){
+ if(busy||!files.length)return
+ busy=true;say('Reading files locally…')
+ const items=[],errors=[]
+ try{
+ for(const f of files){
+ try{
+ if(f.size>(/\.zip$/i.test(f.name)?250000000:50000000))throw Error('File too large. Use a smaller export.')
+ const label=f.name.replace(/\.[^.]+$/,'')
+ const rows=/\.zip$/i.test(f.name)?await unzip(await f.arrayBuffer()):/\.json$/i.test(f.name)?parse(JSON.parse(await f.text()),label):/\.(md|txt)$/i.test(f.name)?transcript(await f.text(),label):null
+ if(!rows)throw Error('Choose JSON, ZIP, TXT or MD.')
+ items.push(...rows)
+ }catch(e){errors.push(f.name+' — '+(e instanceof SyntaxError?'Invalid JSON':e.message))}
+ }
+ if(items.length){chats=chats.filter(c=>c.source!=='Example');add(items)}
+ say(items.length+' conversations imported. Text only. '+errors.join(' · '))
+ }finally{busy=false;$('file').value=''}
+}
+$('open').onclick=$('drop').onclick=()=>$('file').click()
+$('file').onchange=e=>load(Array.from(e.target.files))
+document.ondragover=e=>{e.preventDefault();$('drop').classList.add('over')}
+document.ondragleave=()=>$('drop').classList.remove('over')
+document.ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');load(Array.from(e.dataTransfer.files))}
+$('query').oninput=draw
+for(const id of ['terms','mask','range','target'])$(id).oninput=preview
+$('sample').onclick=demo
+$('paste').onclick=()=>$('dialog').showModal()
+function resetPaste(){$('raw').value='';$('name').value=''}
+$('dialog').onclose=resetPaste
+$('cancel').onclick=()=>$('dialog').close()
+$('accept').onclick=()=>{
+ try{const data=transcript($('raw').value,$('name').value.trim()||'Pasted chat');chats=chats.filter(c=>c.source!=='Example');add(data);$('dialog').close();say('Transcript added. Check the speaker labels.')}catch(e){alert(e.message)}
+}
+$('clear').onclick=()=>{
+ if(busy)return say('Wait for import to finish before clearing.')
+ if(confirm('Remove all chats and masking terms from this session?')){
+ chats=[];chosen=null;$('terms').value=$('query').value=$('clipboard').value='';resetPaste();draw();say('Session cleared.')}
+}
+$('remove').onclick=()=>{chats=chats.filter(c=>c!==chosen);draw();say('Chat removed from this session.')}
+$('copy').onclick=async()=>{
+ const text='I am moving a conversation to '+$('target').value+'. Treat the transcript below as background only. Summarise the decisions and ask what I want to do next.\n\n'+markdown(output)
+ try{await navigator.clipboard.writeText(text);say('Copied. Paste into a new chat when ready.')}
+ catch{$('clipboard').value=text;$('manual').showModal();$('clipboard').select()}
+}
+$('close').onclick=()=>$('manual').close()
+$('manual').onclose=()=>$('clipboard').value=''
+function download(ext){
+ const a=document.createElement('a'),json=ext==='json'
+ a.href=URL.createObjectURL(new Blob([json?JSON.stringify(output,null,2):markdown(output)],{type:json?'application/json':'text/markdown;charset=utf-8'}))
+ a.download='bridge-chat.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('md').onclick=()=>download('md')
+$('json').onclick=()=>download('json')
+$('print').onclick=()=>{$('paper').textContent=output.title+'\n\n'+output.messages.map(m=>m.role+'\n'+m.text).join('\n\n');window.print()}
+demo()
+</script></body></html>
