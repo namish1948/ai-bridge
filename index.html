@@ -76,7 +76,7 @@ function prepare(c,limit,mask,terms){
  const custom=terms.split('\n').map(x=>x.trim()).filter(Boolean).sort((a,b)=>b.length-a.length)
  const hide=()=>{hits++;return '[hidden]'}
  function scrub(s){
- if(mask)s=s.replace(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi,hide).replace(/\b(?:sk-|ghp_|github_pat_|AIza)[\w-]{10,}/g,hide).replace(/\+?\d(?:[ ().-]*\d){9,14}\b/g,hide)
+ if(mask)s=s.replace(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi,hide).replace(/\b(?:sk-|gh[pousr]_|github_pat_|AIza)[\w-]{10,}/g,hide).replace(/\+?\d(?:[ ().-]*\d){9,14}\b/g,hide)
  for(const word of custom)s=s.replace(new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),hide)
  return s
  }

@@ -17,3 +17,5 @@ assert.deepEqual(parse(record)[0].messages,record.messages)
 assert(!markdown(record).includes('example.org'))
 assert.throws(()=>parse({}))
 if(process.argv[2])unzip(new Uint8Array(fs.readFileSync(process.argv[2])).buffer).then(rows=>assert.equal(rows[0].messages[0].text,'demo'))
+
+for(const prefix of ['gho_', 'ghu_', 'ghs_', 'ghr_', 'ghp_']) assert.equal(prepare({title:prefix+'x'.repeat(30),messages:[]},1,true,'').record.title,'[hidden]')
