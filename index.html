@@ -39,7 +39,7 @@ function chat(title,source,entries){
 }
 function parse(data,label='Imported'){
  let group=data?.conversations??data
- if(Array.isArray(group)&&group.length&&group[0]?.role)group={contents:group}
+ if(Array.isArray(group)&&group.length&&group.find(Boolean)?.role)group={contents:group}
  const out=[]
  for(const c of Array.isArray(group)?group:[group]){
  if(!c||typeof c!=='object')continue
@@ -48,7 +48,7 @@ function parse(data,label='Imported'){
  if(c.mapping){
  const map=c.mapping,chain=[],seen=new Set()
  let id=c.current_node||Object.keys(map).at(-1)
- while(id&&Object.hasOwn(map,id)&&!seen.has(id)){seen.add(id);chain.push(map[id].message);id=map[id].parent}
+ while(id&&Object.hasOwn(map,id)&&map[id]&& !seen.has(id)){seen.add(id);chain.push(map[id].message);id=map[id].parent}
  result=chat(title,'ChatGPT',chain.reverse())
  }else if(Array.isArray(c.chat_messages))result=chat(title,'Claude',c.chat_messages)
  else if(Array.isArray(c.contents))result=chat(title,'Gemini format',c.contents)

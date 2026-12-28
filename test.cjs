@@ -19,3 +19,8 @@ assert.throws(()=>parse({}))
 if(process.argv[2])unzip(new Uint8Array(fs.readFileSync(process.argv[2])).buffer).then(rows=>assert.equal(rows[0].messages[0].text,'demo'))
 
 for(const prefix of ['gho_', 'ghu_', 'ghs_', 'ghr_', 'ghp_']) assert.equal(prepare({title:prefix+'x'.repeat(30),messages:[]},1,true,'').record.title,'[hidden]')
+
+assert.equal(parse([null,{role:'user',content:'hello'}])[0].messages[0].text,'hello')
+const recovered=parse([{mapping:{bad:null},current_node:'bad'},{mapping:{a:m(null,'keep')},current_node:'a'}])
+assert.equal(recovered.length,1)
+assert.equal(recovered[0].messages[0].text,'keep')
