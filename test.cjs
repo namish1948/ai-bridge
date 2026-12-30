@@ -1,5 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const src=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0]
+const html=fs.readFileSync('index.html','utf8')
+assert.equal(fs.readFileSync('AI-Bridge.html','utf8'),html,'Keep the downloadable standalone build identical to the Pages build.')
+const src=html.split('<script>')[1].split('</script>')[0]
 new Function(src)
 const {parse,prepare,transcript,unzip,markdown}=new Function(src.split('// UI')[0]+';return {parse,prepare,transcript,unzip,markdown}')()
 const m=(parent,text)=>({parent,message:{author:{role:'user'},content:{parts:[text]}}})

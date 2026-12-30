@@ -1,6 +1,6 @@
 # AI Bridge
 
-Move a text conversation to another assistant without connecting accounts. Open index.html in a current desktop browser. No build, API key or server required.
+Move a text conversation to another assistant without connecting accounts. Open index.html or AI-Bridge.html in a current desktop browser. Both are the same standalone application. No build, API key or server required.
 
 1. Explore the fictional examples. Import a supported file or paste a transcript with You: and Assistant: prefixes at the start of lines.
 2. Search the original titles and messages. Select a chat and review the output preview. Choose all messages or the last 4 or 10.
@@ -19,4 +19,4 @@ Only readable text is retained. Unsupported entries, attachments, alternative br
 
 ## Contribute
 
-Run node test.cjs with Node 24. To test the interface, install Python and run python -m pip install playwright, python -m playwright install chromium and python browser_test.py. The included GitHub workflow runs both suites. Report issues with browser version, reproduction steps and synthetic examples only. For a new format, include a fictional fixture and expected output. MIT licensed.
+Run node test.cjs with Node 24. To test the interface, install Python and run python -m pip install playwright, python -m playwright install chromium and python browser_test.py. The included GitHub workflow runs both suites. Keep the two HTML files identical; the Node suite checks this. Report issues with browser version, reproduction steps and synthetic examples only. For a new format, include a fictional fixture and expected output. MIT licensed.
