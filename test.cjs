@@ -26,3 +26,51 @@ assert.equal(parse([null,{role:'user',content:'hello'}])[0].messages[0].text,'he
 const recovered=parse([{mapping:{bad:null},current_node:'bad'},{mapping:{a:m(null,'keep')},current_node:'a'}])
 assert.equal(recovered.length,1)
 assert.equal(recovered[0].messages[0].text,'keep')
+
+// Create tiny, valid ZIP archives without external packages or real chat data.
+const {crc32,deflateRawSync}=require('node:zlib')
+function zipFixture(entries){
+ const files=[],directory=[];let offset=0
+ for(const [path,body,method=0] of entries){
+  const name=Buffer.from(path),raw=Buffer.from(body),data=method===8?deflateRawSync(raw):raw
+  const local=Buffer.alloc(30),central=Buffer.alloc(46)
+  local.writeUInt32LE(0x04034b50);local.writeUInt16LE(20,4);local.writeUInt16LE(method,8)
+  local.writeUInt32LE(crc32(raw),14);local.writeUInt32LE(data.length,18);local.writeUInt32LE(raw.length,22);local.writeUInt16LE(name.length,26)
+  central.writeUInt32LE(0x02014b50);central.writeUInt16LE(20,4);central.writeUInt16LE(20,6);central.writeUInt16LE(method,10)
+  central.writeUInt32LE(crc32(raw),16);central.writeUInt32LE(data.length,20);central.writeUInt32LE(raw.length,24);central.writeUInt16LE(name.length,28);central.writeUInt32LE(offset,42)
+  files.push(local,name,data);directory.push(central,name);offset+=local.length+name.length+data.length
+ }
+ const dir=Buffer.concat(directory),end=Buffer.alloc(22)
+ end.writeUInt32LE(0x06054b50);end.writeUInt16LE(entries.length,8);end.writeUInt16LE(entries.length,10)
+ end.writeUInt32LE(dir.length,12);end.writeUInt32LE(offset,16)
+ return Uint8Array.from(Buffer.concat([...files,dir,end])).buffer
+}
+const fictionalConversation=(title,text)=>JSON.stringify([{title,chat_messages:[{sender:'human',text}]}])
+async function testSplitArchives(){
+ const warnings=[]
+ const zip=zipFixture([
+  ['conversations-1.json',fictionalConversation('First','First fictional message')],
+  ['conversations-2.json','[]'],
+  ['conversations-3.json','{broken JSON'],
+  ['conversations-4.json','{"unknown":"format"}'],
+  ['nested/conversations-5.json',fictionalConversation('Last','Last fictional message'),8],
+  ['other.json','{unrelated']
+ ])
+ const rows=await unzip(zip,warnings)
+ assert.deepEqual(rows.map(r=>r.title),['First','Last'])
+ assert.equal(warnings.length,3)
+ assert.match(warnings[0],/conversations-2\.json/)
+ assert.match(warnings[1],/conversations-3\.json.*Invalid JSON/)
+ assert.match(warnings[2],/conversations-4\.json/)
+ assert(!warnings.some(w=>w.includes('other.json')))
+ assert.deepEqual((await unzip(zip)).map(r=>r.title),['First','Last'])
+ await assert.rejects(unzip(zipFixture([['conversations.json','[]']])),/No readable.*conversations/i)
+ await assert.rejects(unzip(zipFixture([['unrelated.json','{}']])),/No supported/i)
+ // Structural/unsupported compression failures must not be silently skipped.
+ await assert.rejects(unzip(zipFixture([
+  ['conversations-1.json',fictionalConversation('First','ok')],
+  ['conversations-2.json','[]',99]
+ ])),/Extract the ZIP/)
+ console.log('ZIP recovery: 10 assertions passed')
+}
+testSplitArchives().catch(error=>{console.error(error);process.exitCode=1})

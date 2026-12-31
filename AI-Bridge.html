@@ -84,12 +84,15 @@ function prepare(c,limit,mask,terms){
  return {record:{title,messages},hits}
 }
 const markdown=c=>'# '+c.title+'\n\n'+c.messages.map(m=>'## '+m.role+'\n\n'+m.text).join('\n\n')
-async function unzip(buffer){
+async function unzip(buffer,warnings=[]){
  const d=new DataView(buffer),u=i=>d.getUint16(i,true),v=i=>d.getUint32(i,true)
  let end=buffer.byteLength-22
  while(end>=0&&end>buffer.byteLength-65559&&v(end)!==0x06054b50)end--
  if(end<0||v(end)!==0x06054b50)throw Error('Invalid ZIP.')
- let p=v(end+16),total=0;const result=[]
+ let p=v(end+16),total=0,skippedCount=0;const result=[],skipped=[]
+ function skip(name,reason){
+ skippedCount++;if(skipped.length<10)skipped.push(name+' — '+reason)
+ }
  for(let n=0;n<u(end+10);n++){
  if(v(p)!==0x02014b50)throw Error('Invalid ZIP directory.')
  const name=new TextDecoder().decode(buffer.slice(p+46,p+46+u(p+28))),method=u(p+10),size=v(p+20),start=v(p+42)
@@ -103,9 +106,16 @@ async function unzip(buffer){
  while(true){const {done,value}=await reader.read();if(done)break
  total+=value.length;if(total>50000000){await reader.cancel();throw Error('Extracted JSON exceeds 50 MB.')}
  chunks.push(value)}
- result.push(...parse(JSON.parse(await new Blob(chunks).text())))
+ // Recover valid conversation shards from an otherwise readable archive.
+ // ZIP structure, compression and total expansion errors still reject it.
+ let rows
+ try{rows=parse(JSON.parse(await new Blob(chunks).text()))}
+ catch(e){skip(name,e instanceof SyntaxError?'Invalid JSON':'No supported readable conversations');continue}
+ for(const row of rows)result.push(row)
  }
- if(!result.length)throw Error('No supported conversations.json in ZIP.')
+ if(skippedCount>skipped.length)skipped.push((skippedCount-skipped.length)+' additional unreadable conversation files skipped')
+ if(!result.length)throw Error(skippedCount?'No readable supported conversations in ZIP. '+skipped.join(' · '):'No supported conversations.json in ZIP.')
+ for(const warning of skipped)warnings.push(warning)
  return result
 }
 // UI
@@ -158,9 +168,11 @@ async function load(files){
  try{
  if(f.size>(/\.zip$/i.test(f.name)?250000000:50000000))throw Error('File too large. Use a smaller export.')
  const label=f.name.replace(/\.[^.]+$/,'')
- const rows=/\.zip$/i.test(f.name)?await unzip(await f.arrayBuffer()):/\.json$/i.test(f.name)?parse(JSON.parse(await f.text()),label):/\.(md|txt)$/i.test(f.name)?transcript(await f.text(),label):null
+ const warnings=[]
+ const rows=/\.zip$/i.test(f.name)?await unzip(await f.arrayBuffer(),warnings):/\.json$/i.test(f.name)?parse(JSON.parse(await f.text()),label):/\.(md|txt)$/i.test(f.name)?transcript(await f.text(),label):null
  if(!rows)throw Error('Choose JSON, ZIP, TXT or MD.')
- items.push(...rows)
+ for(const row of rows)items.push(row)
+ for(const warning of warnings)errors.push(f.name+' — '+warning)
  }catch(e){errors.push(f.name+' — '+(e instanceof SyntaxError?'Invalid JSON':e.message))}
  }
  if(items.length){chats=chats.filter(c=>c.source!=='Example');add(items)}

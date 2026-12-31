@@ -13,7 +13,7 @@ Move a text conversation to another assistant without connecting accounts. Open 
 - Claude chat_messages JSON supports human and assistant text.
 - Gemini contents with role and text parts. Gemini activity JSON with a Gemini header and title imports titles as separate prompts only. No HTML activity imports.
 - Plain TXT and Markdown, plus JSON with role/text messages. Markdown headings are treated as text. Use JSON to preserve speaker labels.
-- ZIP scans conversations.json, numbered conversations files and MyActivity.json. Use extracted JSON if raw deflate is unavailable. No ZIP64 or encrypted archives. Limits per file are 250 MB for ZIP and 50 MB for text or extracted JSON. Use smaller batches on low-memory devices.
+- ZIP scans conversations.json, numbered conversations files and MyActivity.json. Use extracted JSON if raw deflate is unavailable. No ZIP64 or encrypted archives. Limits are 250 MB per ZIP, 50 MB per text/JSON file and 50 MB total extracted conversation JSON per archive. If a recognised JSON file is malformed, empty or unsupported, valid files in the same readable archive still import; review the reported skips before transferring. ZIP structure, unsupported compression and expansion-limit errors still reject the archive. Use smaller batches on low-memory devices.
 
 Only readable text is retained. Unsupported entries, attachments, alternative branches and tools may be omitted. This is a transfer utility, not a lossless archive. Keep originals. No network requests or persistent app storage. Refreshing clears the workspace. Clipboard, printed output and downloaded files remain outside the app. Only share reviewed content. Never commit real exports.
 
